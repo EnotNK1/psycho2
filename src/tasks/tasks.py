@@ -9,7 +9,6 @@ from src.config import settings
 from src.tasks.celery_app import celery_instance
 from src.utils.db_manager import DBManager
 
-from itsdangerous import URLSafeTimedSerializer
 from src.services.auth import serializer
 
 
