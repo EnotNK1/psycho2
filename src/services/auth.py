@@ -34,7 +34,20 @@ from src.services.daily_tasks import DailyTaskService
 
 from src.burnout_personality import burnout_calculate
 
-serializer = URLSafeTimedSerializer("secret_key")
+
+def _create_password_reset_serializer() -> URLSafeTimedSerializer:
+    secret_key = settings.PASSWORD_RESET_SECRET_KEY
+    if not secret_key:
+        if settings.MODE == "PROD":
+            raise RuntimeError(
+                "PASSWORD_RESET_SECRET_KEY must be set in production"
+            )
+        secret_key = settings.JWT_SECRET_KEY
+
+    return URLSafeTimedSerializer(secret_key, salt="password-reset")
+
+
+serializer = _create_password_reset_serializer()
 
 
 class AuthService(BaseService):
