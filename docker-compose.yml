@@ -77,7 +77,7 @@ services:
 
   nginx:
     container_name: odeyalo-backend-nginx
-    image: public.ecr.aws/nginx/nginx:latest
+    image: public.ecr.aws/nginx/nginx:1.30.8-alpine
     restart: on-failure
     ports:
       - "1802:80"
