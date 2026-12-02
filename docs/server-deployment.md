@@ -21,11 +21,6 @@ The default configuration is unchanged for existing local PostgreSQL 15 users.
   value in Git or share it in logs or chat.
 - Preserve the original encryption and JWT keys. A new encryption key cannot
   decrypt existing sensitive records.
-- Set a separate, randomly generated `PASSWORD_RESET_SECRET_KEY` in the
-  server's untracked `.env` (generate one with
-  `python3 -c 'import secrets; print(secrets.token_urlsafe(48))'`). Do not
-  commit or reuse the JWT key. Changing this key invalidates outstanding
-  password-reset links; it does not invalidate login tokens.
 - The existing Docker network `odeyalo-network` must be present.
 - Use the existing Compose project name. For the recovered checkout this is
   `back`; the directory name alone is not a reliable project selector.
@@ -68,9 +63,8 @@ docker compose -p back -f docker-compose.server.yml exec -T backup /backup.sh
 Alembic is run explicitly before the application is recreated. If the upgrade
 fails, stop here and resolve the migration error before running `up -d`.
 
-The API and Celery services read settings at startup. Recreate `app`,
-`celery_worker`, and `celery_beat` after changing the server `.env` so all
-services receive the new settings.
+The worker reads mail settings at startup. Recreate `celery_worker` after
+changing the server `.env` so it receives the rotated credentials.
 
 The first transition can recreate containers and requires a maintenance window.
 Do not run it merely to validate the file. Before deploying schema changes,
