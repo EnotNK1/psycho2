@@ -10,3 +10,8 @@ from src.repositories.base import BaseRepository
 
 class TrainingCompletedExerciseRepository(BaseRepository):
     model = TrainingCompletedExerciseOrm
+
+    async def get_one_or_none(self, **filter_by):
+        query = select(self.model).filter_by(**filter_by).limit(1)
+        result = await self.session.execute(query)
+        return result.scalars().first()
