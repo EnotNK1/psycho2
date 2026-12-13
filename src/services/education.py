@@ -1,6 +1,6 @@
 import logging
 import uuid
-from typing import List
+from typing import List, Optional
 from src.exceptions import ObjectNotFoundException, MyAppException, ObjectAlreadyExistsException
 from src.models.education import CardOrm, educationMaterialOrm, educationThemeOrm
 from src.schemas.daily_tasks import DailyTaskId
@@ -183,7 +183,7 @@ class EducationService(BaseService):
             logger.error(f"Error in get_all_education_themes: {ex}")
             raise MyAppException()
 
-    async def get_education_theme_materials(self, theme_id: uuid.UUID, user_id: uuid.UUID) -> EducationThemeWithMaterialsResponse:
+    async def get_education_theme_materials(self, theme_id: uuid.UUID, user_id: Optional[uuid.UUID]) -> EducationThemeWithMaterialsResponse:
         try:
             theme = await self.db.education_theme.get_with_materials(theme_id)
             if not theme:
@@ -233,10 +233,11 @@ class EducationService(BaseService):
                     )
                 )
 
-            ontology_temp = await self.db.ontology_entry.get_filtered(user_id=user_id)
-            for temp in ontology_temp:
-                if temp.destination_id == theme_id:
-                    await self.db.ontology_entry.delete(user_id=user_id, destination_id=theme_id)
+            if user_id is not None:
+                ontology_temp = await self.db.ontology_entry.get_filtered(user_id=user_id)
+                for temp in ontology_temp:
+                    if temp.destination_id == theme_id:
+                        await self.db.ontology_entry.delete(user_id=user_id, destination_id=theme_id)
 
             return EducationThemeWithMaterialsResponse(
                 id=theme.id,

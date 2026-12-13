@@ -8,7 +8,7 @@ from starlette.responses import FileResponse
 
 from src.api.dependencies.db import DBDep
 from src.api.dependencies.admin import verify_admin
-from src.api.dependencies.user_id import UserIdDep
+from src.api.dependencies.user_id import UserIdDep, OptionalUserIdDep
 from src.exceptions import ObjectNotFoundHTTPException, MyAppHTTPException, ObjectNotFoundException, \
     ObjectAlreadyExistsException, ObjectAlreadyExistsHTTPException
 from src.services.education import EducationService
@@ -114,7 +114,7 @@ async def get_all_education_themes(db: DBDep) -> List[EducationThemeResponse]:
 async def get_education_theme_materials(
     theme_id: uuid.UUID,
     db: DBDep,
-    user_id: UserIdDep
+    user_id: OptionalUserIdDep
 ) -> EducationThemeWithMaterialsResponse:
     try:
         return await EducationService(db).get_education_theme_materials(theme_id, user_id)

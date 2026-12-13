@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Optional
 import uuid
 
 from fastapi import Depends, Request
@@ -29,3 +29,20 @@ def get_current_user_id(token: str = Depends(get_token)) -> uuid.UUID:
 
 
 UserIdDep = Annotated[uuid.UUID, Depends(get_current_user_id)]
+
+
+def get_optional_user_id(request: Request) -> Optional[uuid.UUID]:
+    token = request.cookies.get("access_token")
+    if not token:
+        return None
+
+    try:
+        data = AuthService().decode_token(token)
+        return uuid.UUID(str(data["user_id"]))
+    except IncorrectTokenException:
+        raise IncorrectTokenHTTPException
+    except (KeyError, ValueError, TypeError):
+        raise IncorrectTokenHTTPException
+
+
+OptionalUserIdDep = Annotated[Optional[uuid.UUID], Depends(get_optional_user_id)]
