@@ -9,7 +9,7 @@ from typing import Optional, List, Dict, Any
 from src.api.chat_bot import load_data
 from src.api.dependencies.db import DBDep
 from src.api.dependencies.admin import verify_admin
-from src.api.dependencies.user_id import UserIdDep
+from src.api.dependencies.user_id import OptionalUserIdDep, UserIdDep
 from src.exceptions import ObjectNotFoundHTTPException, ObjectNotFoundException, MyAppException, MyAppHTTPException, \
     InternalErrorHTTPException, InvalidAnswersCountError, InvalidAnswersCountHTTPError, ResultsScaleMismatchError, \
     ResultsScaleMismatchHTTPError, ScoreOutOfBoundsError, ScoreOutOfBoundsHTTPError
@@ -413,7 +413,7 @@ def should_add_relax(test_id: str, scales: List[Dict[str, Any]]) -> bool:
 async def save_result(
         test_result_data: TestResultRequest,
         db: DBDep,
-        user_id: UserIdDep,
+        user_id: OptionalUserIdDep,
 ):
     try:
         res = await TestService(db).save_result(test_result_data, user_id)
@@ -452,9 +452,11 @@ async def result_by_user_and_test(
         user_id: Optional[uuid.UUID] = None,
 ):
     try:
+        if user_id is not None and user_id != current_user_id:
+            raise HTTPException(status_code=403, detail="Нет доступа к результатам другого пользователя")
+
         test_service = TestService(db)
-        target_user_id = user_id if user_id else current_user_id
-        res = await test_service.get_test_result_by_user_and_test_not_psyc(test_id, target_user_id)
+        res = await test_service.get_test_result_by_user_and_test_not_psyc(test_id, current_user_id)
 
         test_id_str = str(test_id)
 
@@ -521,9 +523,12 @@ async def get_test_result_by_id(
             summary="Получение всех пройденных тестов для пользователя")
 async def get_passed_tests_by_user(
         user_id: uuid.UUID,  # user_id передается как часть пути
+        current_user_id: UserIdDep,
         db: DBDep
 ):
     try:
+        if user_id != current_user_id:
+            raise HTTPException(status_code=403, detail="Нет доступа к результатам другого пользователя")
         return await TestService(db).get_passed_tests_by_user(user_id)
     except ObjectNotFoundException:
         raise ObjectNotFoundHTTPException

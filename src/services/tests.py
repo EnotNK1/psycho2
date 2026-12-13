@@ -577,7 +577,7 @@ class TestService(BaseService):
             logger.error(f"Ошибка при получении теста: {ex}")
             raise MyAppException()
 
-    async def save_result(self, test_result_data: TestResultRequest, user_id: uuid.UUID):
+    async def save_result(self, test_result_data: TestResultRequest, user_id: Optional[uuid.UUID]):
         try:
             test = await self.db.tests.get_one(id=test_result_data.test_id)
             if not test:
@@ -640,15 +640,17 @@ class TestService(BaseService):
                 raise ResultsScaleMismatchError()
 
             try:
-                test_res_id = uuid.uuid4()
-                test_res = TestSaveResult(
-                    id=test_res_id,
-                    user_id=user_id,
-                    test_id=test.id,
-                    date=datetime.datetime.now()
-                )
-                await self.db.test_result.add(test_res)
-                await self.db.session.flush()
+                test_res_id = None
+                if user_id is not None:
+                    test_res_id = uuid.uuid4()
+                    test_res = TestSaveResult(
+                        id=test_res_id,
+                        user_id=user_id,
+                        test_id=test.id,
+                        date=datetime.datetime.now()
+                    )
+                    await self.db.test_result.add(test_res)
+                    await self.db.session.flush()
 
                 try:
                     scales_info = load_data("src/services/info/scale_info.json")
@@ -667,13 +669,14 @@ class TestService(BaseService):
                     if not borders:
                         raise ObjectNotFoundException()
 
-                    scale_result = ScaleResult(
-                        id=uuid.uuid4(),
-                        score=score,
-                        scale_id=scale.id,
-                        test_result_id=test_res_id
-                    )
-                    await self.db.scale_result.add(scale_result)
+                    if user_id is not None:
+                        scale_result = ScaleResult(
+                            id=uuid.uuid4(),
+                            score=score,
+                            scale_id=scale.id,
+                            test_result_id=test_res_id
+                        )
+                        await self.db.scale_result.add(scale_result)
 
                     for border in borders:
                         if border.left_border <= score <= border.right_border:
@@ -694,6 +697,12 @@ class TestService(BaseService):
                     else:
                         raise ObjectNotFoundException()
 
+
+                if user_id is None:
+                    return {
+                        "test_result_id": None,
+                        "result": result
+                    }
 
                 try:
                     gamification_service = GamificationService(self.db)
