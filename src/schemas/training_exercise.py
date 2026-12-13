@@ -25,3 +25,12 @@ class ExerciseDetailResponse(BaseModel):
 
 class ExerciseCompletedResponse(BaseModel):
     is_completed: bool
+
+
+class ExerciseCompletionResponse(BaseModel):
+    status: str
+    id: uuid.UUID
+    score: int
+    picture_link: str | None = None
+    view: str | None = None
+    success_message: str
