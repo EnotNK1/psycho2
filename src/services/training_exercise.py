@@ -7,6 +7,7 @@ from src.services.fixtures.training_exercise import TRAINING_EXERCISES
 from src.schemas.training_exercise import (
     ExerciseShortResponse,
     ExerciseDetailResponse,
+    ExerciseCompletionResponse,
 )
 from src.models.training_exercises import (
     TrainingExerciseOrm,
@@ -194,14 +195,30 @@ class TrainingExerciseService(BaseService):
 
         return {"is_completed": is_completed}
 
-    async def complete_exercise(self, exercise_id: uuid.UUID, user_id: uuid.UUID):
+    async def complete_exercise(
+        self, exercise_id: uuid.UUID, user_id: uuid.UUID
+    ) -> ExerciseCompletionResponse:
+        exercise = await self.db.training_exercise.get_by_id(exercise_id)
+        if not exercise:
+            raise ValueError("Training exercise not found")
+
         existing = await self.db.training_completed_exercise.get_one_or_none(
             training_exercise_id=exercise_id,
             user_id=user_id
         )
 
         if existing:
-            return
+            return ExerciseCompletionResponse(
+                status="ok",
+                id=existing.id,
+                score=0,
+                picture_link=exercise.picture_link,
+                view="blue",
+                success_message=(
+                    f"Вы уже прошли обучающее упражнение «{exercise.title}». "
+                    "Спасибо, что возвращаетесь к обучению!"
+                ),
+            )
 
         completed = TrainingCompletedExerciseOrm(
             training_exercise_id=exercise_id,
@@ -219,3 +236,14 @@ class TrainingExerciseService(BaseService):
 
         await self.db.training_exercise.add(completed)
         await self.db.commit()
+        return ExerciseCompletionResponse(
+            status="ok",
+            id=completed.id,
+            score=GamificationService.POINTS_PER_ACTIVITY,
+            picture_link=exercise.picture_link,
+            view="blue",
+            success_message=(
+                f"Молодец! Вы успешно прошли обучающее упражнение "
+                f"«{exercise.title}». Спасибо за старание!"
+            ),
+        )

@@ -9,7 +9,7 @@ from src.schemas.training_exercise import (
     ExerciseShortResponse,
     ExercisesListResponse,
     ExerciseDetailResponse,
-    ExerciseCompletedResponse
+    ExerciseCompletionResponse,
 )
 
 router = APIRouter(prefix="/training-exercises", tags=["Обучающие Упражнения"])
@@ -66,11 +66,13 @@ async def is_exercise_completed(
     return await TrainingExerciseService(db).is_exercise_completed_by_id(exercise_id, user_id)
 
 
-@router.post("/{exercise_id}/complete")
+@router.post("/{exercise_id}/complete", response_model=ExerciseCompletionResponse)
 async def complete_exercise(
     exercise_id: uuid.UUID,
     db: DBDep,
     user_id: UserIdDep = None
 ):
-    await TrainingExerciseService(db).complete_exercise(exercise_id, user_id)
-    return {"status": "ok"}
+    try:
+        return await TrainingExerciseService(db).complete_exercise(exercise_id, user_id)
+    except ValueError:
+        raise ObjectNotFoundHTTPException()
